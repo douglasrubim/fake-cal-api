@@ -82,6 +82,15 @@ const scheduleRow = {
 	],
 };
 
+let v2Schedules = [
+	{
+		id: "1",
+		name: "Default schedule",
+		isDefault: true,
+		timeZone: "America/New_York",
+	},
+];
+
 function buildFakeAvailableSlots() {
 	const slots = {};
 	const start = new Date();
@@ -173,18 +182,58 @@ const server = http.createServer(async (req, res) => {
 		return;
 	}
 
+	const mSchedDup = sub.match(/^\/schedules\/([^/]+)\/duplicate$/);
+	if (method === "PATCH" && mSchedDup) {
+		const srcId = mSchedDup[1];
+		const src = v2Schedules.find((s) => s.id === srcId);
+		const maxId = v2Schedules.reduce((m, s) => {
+			const n = Number.parseInt(String(s.id), 10);
+			return Number.isFinite(n) && n > m ? n : m;
+		}, 0);
+		const copy = {
+			id: String(maxId + 1),
+			name: src ? `${src.name} (copy)` : "New schedule",
+			isDefault: false,
+			timeZone: src?.timeZone ?? "America/New_York",
+		};
+		v2Schedules.push(copy);
+		json(res, 200, ok(copy));
+		return;
+	}
+
+	const mSchedDelete = sub.match(/^\/schedules\/([^/]+)$/);
+	if (method === "DELETE" && mSchedDelete) {
+		const id = mSchedDelete[1];
+		v2Schedules = v2Schedules.filter((s) => s.id !== id);
+		json(res, 200, ok({ id }));
+		return;
+	}
+
+	if (method === "POST" && sub === "/schedules") {
+		let body;
+		try {
+			body = await readBody(req);
+		} catch {
+			json(res, 400, { status: "error", error: { message: "Invalid JSON" } });
+			return;
+		}
+		const maxId = v2Schedules.reduce((m, s) => {
+			const n = Number.parseInt(String(s.id), 10);
+			return Number.isFinite(n) && n > m ? n : m;
+		}, 0);
+		const row = {
+			id: String(maxId + 1),
+			name: body?.name ?? "New schedule",
+			isDefault: false,
+			timeZone: body?.timeZone ?? "America/New_York",
+		};
+		v2Schedules.push(row);
+		json(res, 200, ok(row));
+		return;
+	}
+
 	if (method === "GET" && sub === "/schedules") {
-		json(
-			res,
-			200,
-			ok([
-				{
-					id: scheduleRow.id,
-					name: scheduleRow.name,
-					isDefault: scheduleRow.isDefault,
-				},
-			]),
-		);
+		json(res, 200, ok([...v2Schedules]));
 		return;
 	}
 
