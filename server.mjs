@@ -59,7 +59,7 @@ const daySlot = () => ({
 const scheduleRow = {
 	id: 1,
 	name: "Fake schedule",
-	timeZone: "America/Sao_Paulo",
+	timeZone: "America/New_York",
 	availability: [
 		[],
 		[daySlot()],
@@ -189,7 +189,7 @@ const server = http.createServer(async (req, res) => {
 			ok({
 				id: 1,
 				organizationId: 1,
-				timeZone: "America/Sao_Paulo",
+				timeZone: "America/New_York",
 				name: "Fake User",
 				email: "fake@local.test",
 				weekStart: "Sunday",
@@ -368,8 +368,8 @@ const server = http.createServer(async (req, res) => {
 			res,
 			200,
 			ok([
-				{ city: "São Paulo", timezone: "America/Sao_Paulo" },
 				{ city: "New York", timezone: "America/New_York" },
+				{ city: "São Paulo", timezone: "America/Sao_Paulo" },
 				{ city: "London", timezone: "Europe/London" },
 				{ city: "UTC", timezone: "UTC" },
 			]),

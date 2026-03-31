@@ -12,7 +12,7 @@ export function buildEventTypeForSettings() {
 		schedule: {
 			id: 1,
 			name: "Fake schedule",
-			timeZone: "America/Sao_Paulo",
+			timeZone: "America/New_York",
 		},
 		hashedLink: [],
 		hosts: [],

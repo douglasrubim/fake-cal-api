@@ -2,8 +2,8 @@ const hostUser = {
 	id: 1,
 	name: "Local Fake Host",
 	username: "medstation",
-	timeZone: "America/Sao_Paulo",
-	utcOffset: -180,
+	timeZone: "America/New_York",
+	utcOffset: -300,
 	avatarUrl: null,
 	profile: {
 		username: "medstation",
@@ -72,7 +72,7 @@ export const publicEventFixture = {
 	children: [],
 	eventTypeChildren: [],
 	schedule: {
-		timeZone: "America/Sao_Paulo",
+		timeZone: "America/New_York",
 	},
 	seatsPerTimeSlot: null,
 };
