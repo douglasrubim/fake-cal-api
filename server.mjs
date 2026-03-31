@@ -88,6 +88,7 @@ let v2Schedules = [
 		name: "Default schedule",
 		isDefault: true,
 		timeZone: "America/New_York",
+		disabled: false,
 	},
 ];
 
@@ -109,6 +110,7 @@ function fullSchedulePayload(idSeg) {
 			timeZone: "America/New_York",
 			availability: [...defaultAvailability],
 			dateOverrides: [],
+			disabled: false,
 		};
 	}
 	return {
@@ -119,6 +121,7 @@ function fullSchedulePayload(idSeg) {
 		timeZone: row.timeZone ?? "America/New_York",
 		availability: row.availability ?? [...defaultAvailability],
 		dateOverrides: row.dateOverrides ?? [],
+		disabled: row.disabled ?? false,
 	};
 }
 
@@ -226,6 +229,7 @@ const server = http.createServer(async (req, res) => {
 			name: src ? `${src.name} (copy)` : "New schedule",
 			isDefault: false,
 			timeZone: src?.timeZone ?? "America/New_York",
+			disabled: false,
 		};
 		v2Schedules.push(copy);
 		json(res, 200, ok(copy));
@@ -264,6 +268,33 @@ const server = http.createServer(async (req, res) => {
 			};
 			v2Schedules[idx] = { ...updated, id: String(idSeg) };
 			json(res, 200, ok(updated));
+			return;
+		}
+		if (method === "PATCH") {
+			let body;
+			try {
+				body = await readBody(req);
+			} catch {
+				json(res, 400, { status: "error", error: { message: "Invalid JSON" } });
+				return;
+			}
+			if (typeof body?.disabled !== "boolean") {
+				json(res, 400, {
+					status: "error",
+					error: { message: "Expected body { disabled: boolean }" },
+				});
+				return;
+			}
+			const idx = v2Schedules.findIndex((s) => String(s.id) === String(idSeg));
+			if (idx === -1) {
+				json(res, 404, {
+					status: "error",
+					error: { message: "Schedule not found" },
+				});
+				return;
+			}
+			v2Schedules[idx] = { ...v2Schedules[idx], disabled: body.disabled };
+			json(res, 200, ok(fullSchedulePayload(idSeg)));
 			return;
 		}
 		if (method === "DELETE") {
@@ -320,6 +351,7 @@ const server = http.createServer(async (req, res) => {
 			name: body?.name ?? "New schedule",
 			isDefault: false,
 			timeZone: body?.timeZone ?? "America/New_York",
+			disabled: false,
 		};
 		v2Schedules.push(row);
 		json(res, 200, ok(row));
