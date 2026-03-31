@@ -91,19 +91,32 @@ let v2Schedules = [
 	},
 ];
 
+const defaultAvailability = [
+	{ days: [1, 2, 3, 4, 5], startTime: "09:00", endTime: "17:00" },
+];
+
 function fullSchedulePayload(idSeg) {
 	const idNum = Number.parseInt(String(idSeg), 10);
 	const id = Number.isFinite(idNum) ? idNum : idSeg;
 	const row = v2Schedules.find((s) => String(s.id) === String(idSeg));
+	if (!row) {
+		return {
+			id,
+			name: "Schedule",
+			isDefault: false,
+			timeZone: "America/New_York",
+			availability: [...defaultAvailability],
+			dateOverrides: [],
+		};
+	}
 	return {
+		...row,
 		id,
-		name: row?.name ?? "Schedule",
-		isDefault: row?.isDefault ?? false,
-		timeZone: row?.timeZone ?? "America/New_York",
-		availability: [
-			{ days: [1, 2, 3, 4, 5], startTime: "09:00", endTime: "17:00" },
-		],
-		dateOverrides: [],
+		name: row.name ?? "Schedule",
+		isDefault: row.isDefault ?? false,
+		timeZone: row.timeZone ?? "America/New_York",
+		availability: row.availability ?? [...defaultAvailability],
+		dateOverrides: row.dateOverrides ?? [],
 	};
 }
 
@@ -220,8 +233,35 @@ const server = http.createServer(async (req, res) => {
 	const mSchedById = sub.match(/^\/schedules\/([^/]+)$/);
 	if (mSchedById) {
 		const idSeg = mSchedById[1];
+		const idNum = Number.parseInt(String(idSeg), 10);
+		const resolvedId = Number.isFinite(idNum) ? idNum : idSeg;
 		if (method === "GET") {
 			json(res, 200, ok(fullSchedulePayload(idSeg)));
+			return;
+		}
+		if (method === "PUT") {
+			let body;
+			try {
+				body = await readBody(req);
+			} catch {
+				json(res, 400, { status: "error", error: { message: "Invalid JSON" } });
+				return;
+			}
+			const idx = v2Schedules.findIndex((s) => String(s.id) === String(idSeg));
+			if (idx === -1) {
+				json(res, 404, {
+					status: "error",
+					error: { message: "Schedule not found" },
+				});
+				return;
+			}
+			const updated = {
+				...fullSchedulePayload(idSeg),
+				...(body && typeof body === "object" ? body : {}),
+				id: resolvedId,
+			};
+			v2Schedules[idx] = { ...updated, id: String(idSeg) };
+			json(res, 200, ok(updated));
 			return;
 		}
 		if (method === "DELETE") {
