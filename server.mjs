@@ -91,6 +91,22 @@ let v2Schedules = [
 	},
 ];
 
+function fullSchedulePayload(idSeg) {
+	const idNum = Number.parseInt(String(idSeg), 10);
+	const id = Number.isFinite(idNum) ? idNum : idSeg;
+	const row = v2Schedules.find((s) => String(s.id) === String(idSeg));
+	return {
+		id,
+		name: row?.name ?? "Schedule",
+		isDefault: row?.isDefault ?? false,
+		timeZone: row?.timeZone ?? "America/New_York",
+		availability: [
+			{ days: [1, 2, 3, 4, 5], startTime: "09:00", endTime: "17:00" },
+		],
+		dateOverrides: [],
+	};
+}
+
 function buildFakeAvailableSlots() {
 	const slots = {};
 	const start = new Date();
@@ -201,12 +217,18 @@ const server = http.createServer(async (req, res) => {
 		return;
 	}
 
-	const mSchedDelete = sub.match(/^\/schedules\/([^/]+)$/);
-	if (method === "DELETE" && mSchedDelete) {
-		const id = mSchedDelete[1];
-		v2Schedules = v2Schedules.filter((s) => s.id !== id);
-		json(res, 200, ok({ id }));
-		return;
+	const mSchedById = sub.match(/^\/schedules\/([^/]+)$/);
+	if (mSchedById) {
+		const idSeg = mSchedById[1];
+		if (method === "GET") {
+			json(res, 200, ok(fullSchedulePayload(idSeg)));
+			return;
+		}
+		if (method === "DELETE") {
+			v2Schedules = v2Schedules.filter((s) => String(s.id) !== String(idSeg));
+			json(res, 200, ok({ id: idSeg }));
+			return;
+		}
 	}
 
 	if (method === "POST" && sub === "/schedules") {
