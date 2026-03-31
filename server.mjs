@@ -91,6 +91,8 @@ let v2Schedules = [
 	},
 ];
 
+const oooEntries = [];
+
 const defaultAvailability = [
 	{ days: [1, 2, 3, 4, 5], startTime: "09:00", endTime: "17:00" },
 ];
@@ -269,6 +271,36 @@ const server = http.createServer(async (req, res) => {
 			json(res, 200, ok({ id: idSeg }));
 			return;
 		}
+	}
+
+	if (method === "GET" && sub === "/ooo") {
+		json(res, 200, ok([...oooEntries]));
+		return;
+	}
+
+	if (method === "POST" && sub === "/ooo") {
+		let body;
+		try {
+			body = await readBody(req);
+		} catch {
+			json(res, 400, { status: "error", error: { message: "Invalid JSON" } });
+			return;
+		}
+		const nextId = String(
+			oooEntries.reduce((m, e) => {
+				const n = Number.parseInt(String(e.id), 10);
+				return Number.isFinite(n) && n > m ? n : m;
+			}, 0) + 1,
+		);
+		const row = {
+			id: nextId,
+			start: body?.start,
+			end: body?.end,
+			reason: body?.reason,
+		};
+		oooEntries.push(row);
+		json(res, 200, ok(row));
+		return;
 	}
 
 	if (method === "POST" && sub === "/schedules") {
