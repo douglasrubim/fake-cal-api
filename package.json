@@ -2,7 +2,7 @@
 	"name": "fake-cal-api",
 	"version": "1.0.0",
 	"main": "server.mjs",
-	"repository": "https://github.com/douglasrubims/fake-cal-api",
+	"repository": "https://github.com/douglasrubim/fake-cal-api",
 	"author": "Douglas Rubim <hello@douglasrubim.com>",
 	"license": "MIT",
 	"scripts": {
